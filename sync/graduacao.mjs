@@ -13,6 +13,9 @@ export function buildSnapshot(panel, ranking, rules, syncedAt = new Date().toISO
   if (ranking[0]?.[0] !== 'Posição' || ranking[0]?.[8] !== 'Horário considerado') {
     throw new Error('Cabeçalho da aba Ranking mudou');
   }
+  if ([panel, ranking, rules].some(grid => grid.some(row => row.some(cell => typeof cell === 'string' && /^#(REF!|N\/A|VALUE!|ERROR!|DIV\/0!|NAME\?|NUM!|SPILL!)/.test(cell))))) {
+    throw new Error('Há erro de fórmula na planilha. A versão anterior foi preservada.');
+  }
   const creators = new Map();
   for (const row of panel.slice(1)) {
     if (!row[0]) continue;
@@ -66,7 +69,7 @@ async function main() {
   const response = await sheets.spreadsheets.values.batchGet({
     spreadsheetId: '1nfu1L4r6dFiEJLYM3A2exRE4XOnsvd8VxL-mISwDB0E',
     ranges: ["'Painel'!A1:E500", "'Ranking'!A1:I500", "'Regras'!A1:E20"],
-    valueRenderOption: 'FORMATTED_VALUE',
+    valueRenderOption: 'UNFORMATTED_VALUE',
     dateTimeRenderOption: 'FORMATTED_STRING',
   });
   const grids = response.data.valueRanges.map(range => range.values ?? []);
